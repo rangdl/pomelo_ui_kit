@@ -21,3 +21,4 @@ export 'src/widgets/focus_highlight.dart';
 export 'src/widgets/selection_sheet.dart';
 export 'src/widgets/adaptive_dialog.dart';
 export 'src/widgets/context_menu.dart';
+export 'src/widgets/drop_menu.dart';
