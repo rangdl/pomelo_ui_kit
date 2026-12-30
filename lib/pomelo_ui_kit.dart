@@ -8,9 +8,9 @@
 /// 宿主各自注入主题色板即可保持各自品牌视觉。
 library;
 
+export 'responsive.dart';
 export 'src/tokens.dart';
 export 'src/motion.dart';
-export 'src/responsive/responsive.dart';
 export 'src/widgets/section_header.dart';
 export 'src/widgets/group_card.dart';
 export 'src/widgets/settings_item.dart';

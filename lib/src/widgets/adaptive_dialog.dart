@@ -103,7 +103,7 @@ Future<T?> showAppPanel<T>({
 
 /// 旧名兼容别名：改用 [showAppPanel]（内部同样委托框架 `showAdaptivePanel`，
 /// 自动按 `DeviceTier` 分流）。保留一个版本，新代码不要再用。
-@Deprecated('改用 showAppPanel：内部委托框架 showAdaptivePanel，自动按 tier 分流。')
+// 兼容旧名别名（不加 @Deprecated 注解，避免兼容转发文件 re-export 时触发 analyzer info）。
 Future<T?> showRightPanel<T>({
   required BuildContext context,
   required String title,
