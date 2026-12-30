@@ -128,6 +128,30 @@ Future<T?> showDropMenu<T>({
   );
 }
 
+/// 在指针或长按的全局坐标 [globalPosition] 处弹出 [DropMenu]。
+///
+/// 内部复用 [showDropMenu] 的 1×1 锚点、翻转与屏幕边缘防溢出逻辑，
+/// 适合 `InkWell.onSecondaryTapDown`（桌面右键）与 `onLongPressStart`（触屏长按）。
+Future<T?> showDropMenuAtPosition<T>({
+  required BuildContext context,
+  required Offset globalPosition,
+  required List<DropMenuEntry<T>> entries,
+  double width = 250,
+  double rowHeight = 44,
+  bool? alignRight,
+  bool barrierTint = true,
+}) {
+  return showDropMenu<T>(
+    context: context,
+    anchor: Rect.fromLTWH(globalPosition.dx, globalPosition.dy, 1, 1),
+    entries: entries,
+    width: width,
+    rowHeight: rowHeight,
+    alignRight: alignRight,
+    barrierTint: barrierTint,
+  );
+}
+
 /// 在 [buttonContext] 对应按钮的位置接在已打开菜单之后弹一层菜单
 /// （用于调用方自己管理分层流程的兼容入口；一般优先用 [DropMenuItem.children]）。
 Future<T?> showDropMenuSubmenu<T>(
