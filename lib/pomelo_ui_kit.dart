@@ -22,3 +22,5 @@ export 'src/widgets/selection_sheet.dart';
 export 'src/widgets/adaptive_dialog.dart';
 export 'src/widgets/context_menu.dart';
 export 'src/widgets/drop_menu.dart';
+export 'src/widgets/nav_capsule.dart';
+export 'src/widgets/floating_nav_bar.dart';
