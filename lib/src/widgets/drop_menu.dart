@@ -329,6 +329,9 @@ class _DropMenuOverlayState<T> extends State<_DropMenuOverlay<T>> {
     _DropMenuLevel<T>(entries: widget.route.entries, backTitle: ''),
   ];
   final Map<T, bool> _checkedOverrides = <T, bool>{};
+
+  /// 进入子菜单前的高亮行下标栈：返回上一层时恢复高亮父项，键盘可继续操作。
+  final List<int> _parentHighlights = <int>[];
   late List<_DropMenuRow<T>> _rows;
   late int _highlightedIndex;
 
@@ -374,7 +377,8 @@ class _DropMenuOverlayState<T> extends State<_DropMenuOverlay<T>> {
   }
 
   int _initialHighlightIndex() {
-    // 优先定位到当前勾选项，否则第一个可用项。
+    // 只预高亮当前勾选项；没有勾选项时不预高亮任何行，避免菜单一打开
+    // 第一项就带高亮底色（看起来像已选中），或被 Enter/Space 误触发。
     for (var i = 0; i < _rows.length; i++) {
       final r = _rows[i];
       if (r is _DropMenuItemRow<T> &&
@@ -383,12 +387,7 @@ class _DropMenuOverlayState<T> extends State<_DropMenuOverlay<T>> {
         return i;
       }
     }
-    return _firstEnabledIndex();
-  }
-
-  int _firstEnabledIndex() {
-    final idx = _nextEnabledFrom(-1, 1);
-    return idx >= 0 ? idx : 0;
+    return -1;
   }
 
   int _nextEnabledFrom(int from, int step) {
@@ -427,10 +426,15 @@ class _DropMenuOverlayState<T> extends State<_DropMenuOverlay<T>> {
 
   void _goBack() {
     if (!_canGoBack) return;
+    final parentIndex = _parentHighlights.isEmpty
+        ? -1
+        : _parentHighlights.removeLast();
     setState(() {
       _stack.removeLast();
       _rebuildRows();
-      _highlightedIndex = _initialHighlightIndex();
+      _highlightedIndex = parentIndex >= 0 && parentIndex < _rows.length
+          ? parentIndex
+          : _initialHighlightIndex();
     });
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
   }
@@ -438,7 +442,11 @@ class _DropMenuOverlayState<T> extends State<_DropMenuOverlay<T>> {
   void _openSubmenu(DropMenuItem<T> item) {
     final children = item.children;
     if (children == null || children.isEmpty) return;
+    final parentIndex = _rows.indexWhere(
+      (r) => r is _DropMenuItemRow<T> && identical(r.item, item),
+    );
     setState(() {
+      _parentHighlights.add(parentIndex);
       _stack.add(_DropMenuLevel<T>(entries: children, backTitle: item.label));
       _rebuildRows();
       _highlightedIndex = _initialHighlightIndex();
@@ -482,12 +490,16 @@ class _DropMenuOverlayState<T> extends State<_DropMenuOverlay<T>> {
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowDown) {
-      final next = _nextEnabledFrom(_highlightedIndex, 1);
+      final next = _highlightedIndex < 0
+          ? _nextEnabledFrom(-1, 1)
+          : _nextEnabledFrom(_highlightedIndex, 1);
       if (next >= 0) _setHighlight(next, ensureVisible: true);
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowUp) {
-      final next = _nextEnabledFrom(_highlightedIndex, -1);
+      final next = _highlightedIndex < 0
+          ? _nextEnabledFrom(_rows.length, -1)
+          : _nextEnabledFrom(_highlightedIndex, -1);
       if (next >= 0) _setHighlight(next, ensureVisible: true);
       return KeyEventResult.handled;
     }

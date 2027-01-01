@@ -134,7 +134,10 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    // 初始高亮第一个可用项 Alpha；按下一次 ↓ 应跳过 Disabled 落到 Beta。
+    // 打开时不预高亮任何项（避免看起来像已选中第一项）；
+    // 第一次 ↓ 落到 Alpha，第二次 ↓ 跳过 Disabled 落到 Beta。
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -148,6 +151,37 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(result, isNull);
+  });
+
+  testWidgets('打开菜单不预高亮/不自动选中第一项，Enter 不会误触发', (tester) async {
+    String? result = 'init';
+    await tester.pumpWidget(
+      _wrap(
+        Builder(
+          builder: (ctx) => ElevatedButton(
+            onPressed: () async {
+              result = await showDropMenu<String>(
+                context: ctx,
+                anchor: const Rect.fromLTWH(100, 100, 48, 48),
+                entries: const [
+                  DropMenuItem(value: 'a', label: 'Alpha'),
+                  DropMenuItem(value: 'b', label: 'Beta'),
+                ],
+              );
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    // 直接按 Enter 不应选中第一项，菜单仍保持打开。
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(result, 'init');
+    expect(find.text('Alpha'), findsOneWidget);
   });
 
   testWidgets('子菜单同路由原地换页，返回行 / 键盘 ← / 系统返回均退回上一层', (tester) async {
