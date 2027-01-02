@@ -167,6 +167,16 @@ Future<T?> showDropMenuSubmenu<T>(
   rowHeight: rowHeight,
 );
 
+/// 触发按钮外观。
+enum DropMenuButtonStyle {
+  /// 默认 Material [IconButton]。
+  standard,
+
+  /// 标题栏圆形按钮：视觉 40×40 圆底（`colorScheme.surface` 0.86）、图标 20、
+  /// 触控 44×44，与宿主标题栏的返回 / 操作圆钮保持一致。
+  circle,
+}
+
 /// 带触发按钮的锚定菜单封装（内部用 `Builder` 保证锚点是按钮自身矩形）。
 class DropMenuButton<T> extends StatelessWidget {
   const DropMenuButton({
@@ -178,6 +188,7 @@ class DropMenuButton<T> extends StatelessWidget {
     this.child,
     this.enabled = true,
     this.color,
+    this.style = DropMenuButtonStyle.standard,
     this.width = 250,
     this.rowHeight = 44,
   });
@@ -191,6 +202,7 @@ class DropMenuButton<T> extends StatelessWidget {
   /// 自定义触发按钮外观；为 null 时使用标准 [IconButton]。
   final Widget? child;
   final bool enabled;
+  final DropMenuButtonStyle style;
   final double width;
   final double rowHeight;
 
@@ -225,6 +237,9 @@ class DropMenuButton<T> extends StatelessWidget {
             ),
           );
         }
+        if (style == DropMenuButtonStyle.circle) {
+          return _buildCircleButton(context, onTap);
+        }
         return IconButton(
           tooltip: tooltip,
           color: color,
@@ -232,6 +247,47 @@ class DropMenuButton<T> extends StatelessWidget {
           icon: Icon(icon),
         );
       },
+    );
+  }
+
+  /// 标题栏圆形按钮：视觉 40、触控 44，和宿主标题栏圆钮同尺寸。
+  Widget _buildCircleButton(BuildContext context, VoidCallback? onTap) {
+    final scheme = Theme.of(context).colorScheme;
+    final enabled = onTap != null;
+    final foreground = enabled
+        ? (color ?? scheme.onSurface)
+        : scheme.onSurface.withValues(alpha: 0.32);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        excludeFromSemantics: true,
+        child: SizedBox.square(
+          dimension: 44,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              customBorder: const CircleBorder(),
+              child: Center(
+                child: Ink(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: scheme.surface.withValues(
+                      alpha: enabled ? 0.86 : 0.5,
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(child: Icon(icon, size: 20, color: foreground)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

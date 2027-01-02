@@ -405,4 +405,31 @@ void main() {
     expect(leftAnchor.right, lessThan(250));
     expect(leftAnchor.dx, lessThan(0));
   });
+
+  testWidgets('circle 样式：44 触控圆钮、20 图标、保留 tooltip 与点选', (tester) async {
+    String? selected;
+    await tester.pumpWidget(
+      _wrap(
+        DropMenuButton<String>(
+          tooltip: '更多',
+          style: DropMenuButtonStyle.circle,
+          entriesBuilder: (_) => const [
+            DropMenuItem(value: 'a', label: '选项 A'),
+          ],
+          onSelected: (value) => selected = value,
+        ),
+      ),
+    );
+
+    expect(find.byTooltip('更多'), findsOneWidget);
+    expect(tester.getSize(find.byTooltip('更多')), const Size(44, 44));
+    expect(tester.widget<Icon>(find.byIcon(Icons.more_horiz_rounded)).size, 20);
+
+    await tester.tap(find.byTooltip('更多'));
+    await tester.pumpAndSettle();
+    expect(find.text('选项 A'), findsOneWidget);
+    await tester.tap(find.text('选项 A'));
+    await tester.pumpAndSettle();
+    expect(selected, 'a');
+  });
 }
