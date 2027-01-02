@@ -346,4 +346,63 @@ void main() {
     expect(selected, 'dark');
     expect(find.text('深色'), findsOneWidget);
   });
+
+  testWidgets('弹出动画起点跟随锚点方向：向右弹出从左缘、向左弹出从右缘展开', (tester) async {
+    Future<({double left, double right, double dx})> openAndSample(
+      Rect anchor,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (ctx) => ElevatedButton(
+              onPressed: () => showDropMenu<String>(
+                context: ctx,
+                anchor: anchor,
+                entries: const [
+                  DropMenuItem(value: 'a', label: 'Alpha'),
+                  DropMenuItem(value: 'b', label: 'Beta'),
+                ],
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+
+      final clip = tester
+          .widgetList<ClipRRect>(find.byType(ClipRRect))
+          .firstWhere((w) => w.clipper != null);
+      final rect = clip.clipper!.getClip(const Size(250, 100));
+      final dx = tester
+          .widgetList<Transform>(
+            find.ancestor(
+              of: find.byWidget(clip),
+              matching: find.byType(Transform),
+            ),
+          )
+          .map((t) => t.transform.getTranslation().x)
+          .firstWhere((v) => v != 0, orElse: () => 0);
+      // 关闭菜单，避免下一次打开时被上一层的遮罩挡住。
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      return (left: rect.left, right: rect.right, dx: dx);
+    }
+
+    // 锚点在右半屏 → 菜单向左弹出，从菜单右缘向右展开。
+    final rightAnchor = await openAndSample(
+      const Rect.fromLTWH(680, 80, 48, 48),
+    );
+    expect(rightAnchor.right, closeTo(250, 0.01));
+    expect(rightAnchor.left, greaterThan(0));
+    expect(rightAnchor.dx, greaterThan(0));
+
+    // 锚点在左半屏 → 菜单向右弹出，从菜单左缘向左展开。
+    final leftAnchor = await openAndSample(const Rect.fromLTWH(20, 80, 48, 48));
+    expect(leftAnchor.left, closeTo(0, 0.01));
+    expect(leftAnchor.right, lessThan(250));
+    expect(leftAnchor.dx, lessThan(0));
+  });
 }

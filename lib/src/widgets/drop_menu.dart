@@ -633,6 +633,10 @@ class _DropMenuOverlayState<T> extends State<_DropMenuOverlay<T>> {
     final radius = AppRadius.floatingBorder;
     final popupBg =
         Theme.of(context).popupMenuTheme.color ?? scheme.surfaceContainerHigh;
+    // 动画起点按菜单实际展开方向决定：锚点在菜单右侧（向左弹出）时从右缘
+    // 展开，锚点在菜单左侧（向右弹出）时从左缘展开；上下翻转同理。
+    final opensLeft = anchor.center.dx > menuLeft + menuWidth / 2;
+    final origin = Alignment(opensLeft ? 1 : -1, menuBelow ? -1 : 1);
 
     final card = DecoratedBox(
       decoration: BoxDecoration(
@@ -734,10 +738,14 @@ class _DropMenuOverlayState<T> extends State<_DropMenuOverlay<T>> {
               final progress = curved.value.clamp(0.0, 1.0);
               final clipper = _DropMenuRevealClipper(
                 progress: progress,
-                alignment: Alignment(alignRight ? 1 : -1, menuBelow ? -1 : 1),
+                alignment: origin,
                 radius: Radius.circular(AppRadius.floating),
               );
-              return ClipRRect(clipper: clipper, child: child);
+              final slide = 1 - progress;
+              return Transform.translate(
+                offset: Offset(origin.x * 8 * slide, origin.y * 6 * slide),
+                child: ClipRRect(clipper: clipper, child: child),
+              );
             },
             child: card,
           ),
